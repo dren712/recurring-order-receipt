@@ -17,6 +17,16 @@ const sample = (key) => JSON.parse(readFileSync(new URL(`../data/sample/${key}.j
 const DEFAULT = 'iuazGA1UjAQoLd6yrNPBfgy6AN1QeDJsjBy4TLcccbU';
 const OLD = 'EWmgTZoNddKus2fvGCkNfqoko5mSCbNQ54emZ8f3noDm';
 
+test('hosted recorded cases expose opposite one-buy comparisons', async () => {
+  const server = createServer(dispatch);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { samples, defaultKey } = await (await fetch(`http://127.0.0.1:${server.address().port}/api/dispatch?__pathname=api/samples`)).json();
+    assert.equal(samples.find(x => x.orderKey === defaultKey).oneBuyPct.toFixed(1), '26.2');
+    assert.equal(samples.find(x => x.oneBuyPct < 0).oneBuyPct.toFixed(1), '-2.8');
+  } finally { server.close(); }
+});
+
 test('hosted entry handles live-read refusals within the initiating request', async () => {
   const { order } = sample(DEFAULT);
   globalThis.fetch = async (url) => {

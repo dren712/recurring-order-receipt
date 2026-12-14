@@ -30,6 +30,10 @@ a { color: var(--accent); }
 .hero-card small{font-size:.45em;color:var(--accent);letter-spacing:0}
 #pick-h,#receipt{scroll-margin-top:80px}
 .footer-links{display:flex;gap:12px}
+.case-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.case-pair strong{font-size:clamp(22px,3vw,40px)}
+.case-pair span{font-size:12px;color:var(--soft)}
+.renewal{border:1px solid var(--line);background:var(--bg);padding:14px;border-radius:12px;margin-top:12px}
 @media(max-width:680px){.hero-grid{grid-template-columns:1fr}.hero-card{padding:16px}.app-bar a{font-size:13px}.app-bar .wrap{min-height:60px;padding-inline:14px}}
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .brand { font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }

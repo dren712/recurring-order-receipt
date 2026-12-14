@@ -53,7 +53,11 @@ async function loadSamples() {
     if (fixture) $('#fixture').innerHTML = orderButton(fixture, { kind: 'fixture', tokens: fixture.tokens });
     samples.sort((x, y) => (y.lastFillAt ?? '').localeCompare(x.lastFillAt ?? ''));
     const highlighted = samples.find((order) => order.orderKey === defaultKey);
-    const ordered = highlighted ? [highlighted, ...samples.filter((order) => order !== highlighted)] : samples;
+    const counter = samples.find((order) => order.oneBuyPct < 0);
+    const cases = [highlighted, counter].filter(Boolean);
+    $('#case-pair').innerHTML = cases.filter(x => x.oneBuyPct !== null).map(x =>
+      `<div><strong class="${x.oneBuyPct < 0 ? 'neg' : 'pos'}">${signed(x.oneBuyPct, 1)}%</strong><span>One buy · ${esc(x.tokens.output.symbol)} · ${x.fillCount} fills</span></div>`).join('');
+    const ordered = [...new Set([...cases, ...samples])];
     const button = (o) => orderButton(o, { kind: 'recorded', tokens: o.tokens });
     ul.innerHTML = ordered.length ? ordered.slice(0, 2).map(button).join('') : '<li class="muted">No recorded orders are available. Try a public wallet address.</li>';
     $('#more-samples').hidden = ordered.length <= 2;
@@ -86,8 +90,9 @@ $('#wallet-form').addEventListener('submit', async (ev) => {
     if (!r.history.length) {
       msg.textContent = `Jupiter lists no completed recurring orders for this wallet${r.activeCount ? `. It has ${r.activeCount} order${r.activeCount === 1 ? '' : 's'} still running; a receipt needs a finished one.` : '.'}`;
     } else {
-      msg.textContent = `${r.history.length} completed order${r.history.length === 1 ? '' : 's'}. Choosing one reads each fill from Solana, about a second per fill.`;
-      list.innerHTML = r.history.map((o) => orderButton(o, { kind: 'live', tokens: o.tokens })).join('');
+      msg.textContent = `${r.history.length} completed order${r.history.length === 1 ? '' : 's'}. Reading the latest order first.`;
+      list.innerHTML = [...r.history].sort((a, b) => (b.lastFillAt ?? '').localeCompare(a.lastFillAt ?? '')).map((o) => orderButton(o, { kind: 'live', tokens: o.tokens })).join('');
+      await openOrder(list.querySelector('button'), true);
     }
   } catch (e) {
     msg.className = 'msg err';
@@ -215,7 +220,9 @@ function render(r, dataState, fixtureNote) {
 
   const share = r.resultLine ? `<div class="share"><p class="q">Result in one line</p><p id="result-line" class="line">${esc(r.resultLine)}</p>
     <button type="button" class="btn ghost" id="copy-line">Copy result line</button> <span id="copy-msg" class="muted" role="status" aria-live="polite"></span></div>` : '';
-  return `<div class="paper r-head">${head}${answers}${share}</div>
+  const renewal = single ? (Number(single.vsOrderedPct.toFixed(1)) > 0 ? 'Reconsider the cadence' :
+    Number(single.vsOrderedPct.toFixed(1)) < 0 ? 'The recurring cadence won this time' : 'No meaningful cadence difference') : 'Not enough price evidence to compare';
+  return `<div class="paper r-head">${head}<section class="renewal"><p class="brand">RENEWAL CHECK · HISTORICAL ONLY</p><h3>${renewal}</h3><p class="lede">${single ? 'This compares the same budget on this order’s dates. It does not predict the next order.' : 'Verified fills do not establish what choosing another cadence would have returned.'}</p></section>${answers}${share}</div>
     ${cadencePaper(r, A, B, single)}
     ${costsPaper(r, A, B)}
     ${failedPaper(r)}

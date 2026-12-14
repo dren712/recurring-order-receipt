@@ -26,7 +26,7 @@ const PORT = Number(process.env.PORT || 4173);
 const MAX_LIVE_FILLS = Number(process.env.MAX_LIVE_FILLS || 1000);
 const sampleDir = join(root, 'data', 'sample');
 const publicDir = join(root, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 const samples = new Map();
 let defaultKey = null;
@@ -118,7 +118,8 @@ async function api(req, res, url, inlineLiveReads) {
   if (p === '/api/samples') {
     const list = [...samples.values()].map((i) => {
       const r = buildReceipt(i);
-      return listEntry(i.order, { tokens: i.tokens, recordedAt: i.source.recordedAt, state: r.state, failedCount: r.failed.status === 'checked' ? r.failed.attempts.length : null });
+      const single = r.comparison.ok ? r.comparison.cadences.find(x => x.id === 'single') : null;
+      return listEntry(i.order, { tokens: i.tokens, recordedAt: i.source.recordedAt, state: r.state, oneBuyPct: single?.vsOrderedPct ?? null, failedCount: r.failed.status === 'checked' ? r.failed.attempts.length : null });
     });
     const fx = refusedFixture();
     return send(res, 200, { samples: list, defaultKey, fixture: fx ? listEntry(fx.order, { tokens: fx.tokens }) : null, coingeckoPlan: coingeckoConfig().plan, maxLiveFills: MAX_LIVE_FILLS });
