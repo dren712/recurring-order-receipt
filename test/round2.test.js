@@ -211,6 +211,12 @@ test('server: refused fixture, share meta and og image', async () => {
     assert.ok(!html.includes('<!--share-meta-->'));
     assert.ok(html.includes(`<meta property="og:description" content="${real.receipt.resultLine}">`));
     assert.ok(html.includes(`<meta property="og:image" content="${base}/og.png">`));
+    const proxied = await (await fetch(base, { headers: { 'x-forwarded-proto': 'https' } })).text();
+    assert.ok(proxied.includes(`<meta property="og:image" content="${base.replace('http:', 'https:')}/og.png">`));
+    assert.ok(html.includes('href="/mark.svg"'));
+    assert.ok(html.includes('id="more-samples" hidden'));
+    const icon = await fetch(`${base}/mark.svg`);
+    assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
     assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
     assert.ok(!/COINGECKO_API_KEY|x-cg-/.test(html + readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')), 'no key handling in the client');
 

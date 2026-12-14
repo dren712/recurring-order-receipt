@@ -4,7 +4,8 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '');
 const txLink = (sig) => `<a href="https://solscan.io/tx/${esc(sig)}" rel="noopener" target="_blank"><code>${esc(sig.slice(0, 8))}…</code><span class="sr"> on Solscan</span></a>`;
-const acctLink = (a) => `<a href="https://solscan.io/account/${esc(a)}" rel="noopener" target="_blank"><code>${esc(short(a))}</code></a>`;
+const acctLink = (a) => `<a href="https://solscan.io/account/${esc(a)}" rel="noopener" target="_blank" aria-label="View account ${esc(short(a))} on Solscan"><code>${esc(short(a))}</code></a>`;
+const copyAddress = (a, label) => `<button type="button" class="copy-address" data-copy-address="${esc(a)}" aria-label="Copy ${label} address ${esc(short(a))}">Copy</button>`;
 const chip = (kind, text) => `<span class="chip ${kind}">${esc(text)}</span>`;
 
 function num(x, max = 4) {
@@ -29,7 +30,7 @@ const sym = (r, side) => r.tokens?.[side]?.symbol || short(side === 'input' ? r.
 
 async function getJson(url, opts) {
   let res;
-  try { res = await fetch(url, opts); } catch { throw new Error('The local server did not answer. Check that it is still running.'); }
+  try { res = await fetch(url, opts); } catch { throw new Error('Could not reach the receipt service. Check your connection, then try again.'); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
   return body;
@@ -51,11 +52,16 @@ async function loadSamples() {
     const { samples, defaultKey, fixture } = await getJson('/api/samples');
     if (fixture) $('#fixture').innerHTML = orderButton(fixture, { kind: 'fixture', tokens: fixture.tokens });
     samples.sort((x, y) => (y.lastFillAt ?? '').localeCompare(x.lastFillAt ?? ''));
-    ul.innerHTML = samples.length ? samples.map((o) => orderButton(o, { kind: 'recorded', tokens: o.tokens })).join('') : '<li class="muted">No recorded orders are bundled. Run <code>npm run record</code>.</li>';
+    const highlighted = samples.find((order) => order.orderKey === defaultKey);
+    const ordered = highlighted ? [highlighted, ...samples.filter((order) => order !== highlighted)] : samples;
+    const button = (o) => orderButton(o, { kind: 'recorded', tokens: o.tokens });
+    ul.innerHTML = ordered.length ? ordered.slice(0, 2).map(button).join('') : '<li class="muted">No recorded orders are available. Try a public wallet address.</li>';
+    $('#more-samples').hidden = ordered.length <= 2;
+    $('#other-samples').innerHTML = ordered.slice(2).map(button).join('');
     const first = ul.querySelector(`button[data-order="${defaultKey}"]`) ?? ul.querySelector('button');
     if (first) openOrder(first, false);
   } catch (e) {
-    ul.innerHTML = `<li class="msg err">${esc(e.message)}</li>`;
+    ul.innerHTML = `<li class="msg err">${esc(e.message)} <button class="btn ghost" type="button" data-retry-samples>Try again</button></li>`;
   } finally { ul.setAttribute('aria-busy', 'false'); }
 }
 
@@ -90,6 +96,26 @@ $('#wallet-form').addEventListener('submit', async (ev) => {
 });
 
 document.addEventListener('click', async (ev) => {
+  if (ev.target.closest('[data-retry-samples]')) {
+    $('#samples').setAttribute('aria-busy', 'true');
+    return loadSamples();
+  }
+  if (ev.target.closest('[data-retry-order]')) {
+    const selected = $('.orders button[aria-pressed="true"]');
+    if (selected) return openOrder(selected, true);
+  }
+  const address = ev.target.closest('[data-copy-address]');
+  if (address) {
+    try {
+      await navigator.clipboard.writeText(address.dataset.copyAddress);
+      address.textContent = 'Copied';
+      $('#address-msg').textContent = 'Address copied.';
+    } catch {
+      address.textContent = 'Copy blocked';
+      $('#address-msg').textContent = 'This browser blocked copying. Open the account in Solscan to copy it.';
+    }
+    return;
+  }
   const b = ev.target.closest('.orders button');
   if (b) return openOrder(b, true);
   const c = ev.target.closest('#copy-line');
@@ -124,7 +150,7 @@ async function openOrder(btn, focus) {
       box.innerHTML = '<div class="paper"><p class="muted">Opening the recorded order…</p></div>';
       payload = await getJson(`/api/sample/${order}`);
     } else {
-      box.innerHTML = '<div class="paper"><h2 id="receipt-h">Reading the order</h2><div class="progress"><progress id="prog" max="1" value="0"></progress><span id="prog-t">Starting…</span></div><p class="muted">Reading from Jupiter, Solana mainnet and CoinGecko. Nothing is shown until every fill has been checked.</p></div>';
+      box.innerHTML = '<div class="paper"><h2 id="receipt-h">Reading the order</h2><div class="progress"><progress id="prog" aria-label="Reading order"></progress><span id="prog-t">Checking source data…</span></div><p class="muted">Reading from Jupiter, Solana mainnet and CoinGecko. Nothing is shown until every fill has been checked.</p></div>';
       const initial = await getJson(`/api/receipt?wallet=${wallet}&order=${order}`, { method: 'POST' });
       const { job } = initial;
       const stages = { retry: 'Re-reading transactions the RPC did not serve', history: 'Reading the order account\'s history', transactions: 'Checking transactions on Solana', marks: 'Fetching CoinGecko marks', quotes: 'Asking Jupiter for indicative quotes' };
@@ -144,7 +170,7 @@ async function openOrder(btn, focus) {
     box.innerHTML = render(payload.receipt, payload.dataState, payload.fixtureNote);
   } catch (e) {
     if (token !== current) return;
-    box.innerHTML = `<div class="paper"><h2 id="receipt-h">No receipt ${chip('refused', 'Not read')}</h2><div class="refusal"><p>${esc(e.message)}</p></div></div>`;
+    box.innerHTML = `<div class="paper"><h2 id="receipt-h">No receipt ${chip('refused', 'Not read')}</h2><div class="refusal"><p>${esc(e.message)}</p></div><button class="btn ghost retry-order" type="button" data-retry-order>Try again</button></div>`;
   }
   if (focus) { box.focus({ preventScroll: true }); box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
 }
@@ -160,7 +186,8 @@ function render(r, dataState, fixtureNote) {
     <p class="brand">Receipt ${srcChip}</p>
     ${fixtureNote ? `<p class="note fixture-note"><strong>${esc(fixtureNote)}</strong></p>` : ''}
     <h2 id="receipt-h">${esc(num(s.inUsed))} ${esc(A)} into ${esc(B)}, ${s.fillCount} buys ${esc(every(s.cycleFrequencySec))}</h2>
-    <p class="r-meta">${s.firstFillAt ? `${day(s.firstFillAt)} to ${day(s.lastFillAt)}` : ''} · wallet ${acctLink(s.wallet)} · order ${acctLink(s.orderKey)} · ${esc(srcWhen)} via ${esc(r.source.rpc ?? 'Solana RPC')}${r.source.marksReadAt ? ` · CoinGecko marks read live with this server's API key on ${esc(stamp(r.source.marksReadAt))}` : ''}
+    <p class="r-meta accounts"><span>Wallet ${acctLink(s.wallet)} ${copyAddress(s.wallet, 'wallet')}</span><span>Order ${acctLink(s.orderKey)} ${copyAddress(s.orderKey, 'order')}</span></p>
+    <p class="r-meta">${s.firstFillAt ? `${day(s.firstFillAt)} to ${day(s.lastFillAt)} · ` : ''}${esc(srcWhen)} via ${esc(r.source.rpc ?? 'Solana RPC')}${r.source.marksReadAt ? ` · CoinGecko marks read live on ${esc(stamp(r.source.marksReadAt))}` : ''}
     ${s.spentWholeBudget ? '' : ` · ended early: ${esc(num(s.inWithdrawn))} ${esc(A)} of ${esc(num(s.inDeposited))} was withdrawn unspent`}</p>`;
 
   if (r.state === 'refused') {

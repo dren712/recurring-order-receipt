@@ -6,16 +6,17 @@
 <title>Recurring Order Receipt</title>
 <meta name="description" content="A receipt for a completed Jupiter Recurring order: real fills checked on Solana, priced against CoinGecko marks, and the same budget on other cadences.">
 <!--share-meta-->
-<link rel="icon" href="data:,">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <a class="skip" href="#receipt">Skip to the receipt</a>
 <header class="top">
   <div class="wrap">
-    <p class="brand">Recurring Order Receipt</p>
-    <h1>Before you renew a recurring buy, read the receipt for the last one.</h1>
-    <p class="lede">Pick a completed Jupiter Recurring order. Every fill is checked against its Solana transaction and priced against the CoinGecko mark at that moment, then the same budget is replayed as one buy and as fewer, larger buys. Read-only: no wallet connection, no signing.</p>
+    <p class="brand">Recurring Order Receipt <span>· Jupiter on Solana</span></p>
+    <h1>Know what your recurring buy really cost.</h1>
+    <p class="lede">See what each fill cost against the CoinGecko mark, who paid the fees, and how fewer buys might have compared.</p>
+    <p class="read-only">Read-only · No wallet connection or signing</p>
   </div>
 </header>
 
@@ -26,7 +27,11 @@
       <div>
         <h3>Recorded examples <span class="chip recorded">Recorded</span></h3>
         <p class="hint">Real mainnet orders from public wallets, saved so this page works without any wallet or key.</p>
-        <ul id="samples" class="orders" aria-busy="true"><li class="muted">Loading recorded orders…</li></ul>
+        <ul id="samples" class="orders" aria-busy="true"><li class="skeleton"><span class="sr">Loading recorded orders…</span></li></ul>
+        <details id="more-samples" hidden>
+          <summary>More recorded orders</summary>
+          <ul id="other-samples" class="orders"></ul>
+        </details>
       </div>
       <div>
         <h3>Any wallet <span class="chip live">Live</span></h3>
@@ -42,14 +47,15 @@
         <ul id="live-orders" class="orders"></ul>
       </div>
     </div>
-    <div class="fixture-box">
-      <h3>What a refusal looks like <span class="chip fixture">Test fixture</span></h3>
+    <details class="fixture-box">
+      <summary>What a refusal looks like <span class="chip fixture">Test fixture</span></summary>
       <p class="hint">Every real order bundled here reconciles. This is one of them with a fill's transaction deliberately withheld, so you can see the refusal. It is not a real result.</p>
       <ul id="fixture" class="orders"></ul>
-    </div>
+    </details>
   </section>
 
   <section id="receipt" tabindex="-1" aria-live="polite" aria-labelledby="receipt-h"></section>
+  <p id="address-msg" class="sr" role="status"></p>
 </main>
 
 <footer class="foot">

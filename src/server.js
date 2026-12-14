@@ -72,7 +72,8 @@ const attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&
 function shareMeta(req) {
   const base = samples.get(defaultKey);
   const line = base ? buildReceipt(base).resultLine : null;
-  const origin = (process.env.PUBLIC_URL || `http://${req.headers.host}`).replace(/\/$/, '');
+  const scheme = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const origin = (process.env.PUBLIC_URL || `${scheme}://${req.headers.host}`).replace(/\/$/, '');
   const title = 'Recurring Order Receipt';
   const desc = line ?? 'A receipt for a completed Jupiter Recurring order: real fills checked on Solana, priced against CoinGecko marks.';
   return [
