@@ -11,12 +11,14 @@
 </head>
 <body>
 <a class="skip" href="#receipt">Skip to the receipt</a>
+<nav class="app-bar" aria-label="Recurring Order Receipt"><div class="wrap"><a href="/"><img src="/mark.svg" width="32" height="32" alt=""> Recurring Order Receipt</a><span>Solana mainnet</span></div></nav>
 <header class="top">
-  <div class="wrap">
-    <p class="brand">Recurring Order Receipt <span>· Jupiter on Solana</span></p>
-    <h1>Know what your recurring buy really cost.</h1>
-    <p class="lede">See what each fill cost against the CoinGecko mark, who paid the fees, and how fewer buys might have compared.</p>
-    <p class="read-only">Read-only · No wallet connection or signing</p>
+  <div class="wrap hero-grid">
+    <div><p class="brand">JUPITER ORDER ANALYTICS</p>
+    <h1>Know what your recurring buy <em>really cost.</em></h1>
+    <p class="lede">Audit fills, fees, and execution against historical CoinGecko marks. No wallet connection needed.</p>
+    <a href="#pick-h" class="btn hero-cta">Explore an order ↓</a></div>
+    <aside class="hero-card"><p class="brand">RECORDED ORDER · 50 SOL</p><strong>37.348 <small>ORE</small></strong><p class="lede">Filled across 31 buys. A one-buy historical comparison yielded 26.2% more ORE.</p></aside>
   </div>
 </header>
 
@@ -62,6 +64,7 @@
   <div class="wrap">
     <p><strong>Price data by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko</a>.</strong> Order history from the Jupiter Recurring API. Transactions, fees and fee payers from Solana mainnet RPC.</p>
     <p class="muted">This page describes completed orders. It does not forecast fills or prices, and it is not financial advice.</p>
+    <p class="footer-links"><a href="https://github.com/dren712/recurring-order-receipt">GitHub ↗</a><a href="https://solana.com">Solana ↗</a></p>
   </div>
 </footer>
 <script type="module" src="/app.js"></script>
