@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Share card source (1200×630)</title>
+<style>
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #f1eee7; color: #1b1d1f; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { position: absolute; inset: 40px; background: #fffdf8; border: 1px solid #d9d5cc; border-radius: 18px; padding: 44px 56px; display: flex; flex-direction: column; }
+  .brand { font: 600 22px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: #0b5d4e; margin: 0; }
+  .order { font-size: 30px; color: #565c63; margin: 22px 0 0; }
+  .big { font-size: 68px; line-height: 1.08; font-weight: 750; letter-spacing: -.02em; margin: 26px 0 0; }
+  .big em { font-style: normal; color: #0b5d4e; }
+  .big em.neg { color: #a3341f; }
+  .sub { font-size: 27px; color: #565c63; margin: 22px 0 0; }
+  .foot { margin-top: auto; padding-top: 20px; border-top: 2px dashed #d9d5cc; display: flex; justify-content: space-between; font-size: 22px; color: #565c63; }
+  .foot strong { color: #1b1d1f; }
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+<script type="module">
+// Source for og.png. Every number comes from the default recorded receipt; regenerate the image if the sample changes.
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const { defaultKey } = await (await fetch('/api/samples')).json();
+const { receipt: r } = await (await fetch(`/api/sample/${defaultKey}`)).json();
+const s = r.summary;
+const single = r.comparison.cadences.find((x) => x.id === 'single');
+const A = r.tokens.input.symbol, B = r.tokens.output.symbol;
+const [lead, rest] = r.resultLine.split(' vs one buy: ');
+const verdict = rest.replace(/ \(prices:.*$/, '');
+document.getElementById('card').innerHTML = `
+  <p class="brand">Recurring Order Receipt</p>
+  <p class="order">${esc(Number(s.inUsed).toLocaleString('en-US'))} ${esc(A)} into ${esc(B)} · ${day(s.firstFillAt)} to ${day(s.lastFillAt)}</p>
+  <p class="big">${esc(lead)} vs one buy:<br><em class="${single.vsOrderedPct < 0 ? 'neg' : ''}">${esc(verdict)}</em></p>
+  <p class="sub">A completed Jupiter Recurring order. Every fill checked on Solana. Past result, not a forecast.</p>
+  <div class="foot"><span><strong>Price data by CoinGecko</strong> (hourly marks)</span><span>Recorded mainnet order</span></div>`;
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

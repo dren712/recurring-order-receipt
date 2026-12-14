@@ -1,0 +1,14 @@
+{
+  "name": "recurring-order-receipt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A receipt for a completed Jupiter Recurring order: real fills, CoinGecko marks, and the same budget on other cadences.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "record": "node scripts/record-sample.mjs"
+  },
+  "license": "MIT"
+}
