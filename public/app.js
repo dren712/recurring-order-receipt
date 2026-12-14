@@ -125,9 +125,11 @@ async function openOrder(btn, focus) {
       payload = await getJson(`/api/sample/${order}`);
     } else {
       box.innerHTML = '<div class="paper"><h2 id="receipt-h">Reading the order</h2><div class="progress"><progress id="prog" max="1" value="0"></progress><span id="prog-t">Starting…</span></div><p class="muted">Reading from Jupiter, Solana mainnet and CoinGecko. Nothing is shown until every fill has been checked.</p></div>';
-      const { job } = await getJson(`/api/receipt?wallet=${wallet}&order=${order}`, { method: 'POST' });
+      const initial = await getJson(`/api/receipt?wallet=${wallet}&order=${order}`, { method: 'POST' });
+      const { job } = initial;
       const stages = { retry: 'Re-reading transactions the RPC did not serve', history: 'Reading the order account\'s history', transactions: 'Checking transactions on Solana', marks: 'Fetching CoinGecko marks', quotes: 'Asking Jupiter for indicative quotes' };
-      for (;;) {
+      if (!job) payload = initial;
+      while (!payload) {
         await new Promise((r) => setTimeout(r, 900));
         if (token !== current) return;
         const j = await getJson(`/api/job/${job}`);

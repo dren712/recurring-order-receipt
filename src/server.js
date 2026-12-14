@@ -108,7 +108,11 @@ function send(res, status, body, type = 'application/json') {
   res.end(data);
 }
 
-async function api(req, res, url) {
+const liveResult = (inputs) => ({ dataState: 'live', receipt: buildReceipt(inputs) });
+const liveFailure = (e) => e instanceof TooLargeError || e instanceof ReadError
+  ? e.message : 'The live read failed before the order could be checked. Nothing is shown rather than guessed.';
+
+async function api(req, res, url, inlineLiveReads) {
   const p = url.pathname;
   if (p === '/api/samples') {
     const list = [...samples.values()].map((i) => {
@@ -145,13 +149,17 @@ async function api(req, res, url) {
     let order;
     try { order = (await ordersFor(wallet)).history.find((o) => o.orderKey === key); } catch { return send(res, 502, { error: 'Jupiter\'s Recurring API did not answer.' }); }
     if (!order) return send(res, 404, { error: 'Jupiter does not list that completed order for this wallet.' });
+    if (inlineLiveReads) {
+      try { return send(res, 200, liveResult(await gatherInputs(order, { maxFills: MAX_LIVE_FILLS }))); }
+      catch (e) { return send(res, e instanceof TooLargeError ? 422 : 502, { error: liveFailure(e) }); }
+    }
     if ([...jobs.values()].filter((j) => j.status === 'running').length >= 2) return send(res, 429, { error: 'Two live reads are already running on this server. Wait for one to finish.' });
     const id = randomUUID();
     const job = { status: 'running', progress: { stage: 'history', done: 0, total: 1 }, startedAt: Date.now() };
     jobs.set(id, job);
     gatherInputs(order, { maxFills: MAX_LIVE_FILLS, onProgress: (pr) => { job.progress = pr; } })
-      .then((inputs) => { job.status = 'done'; job.result = { dataState: 'live', receipt: buildReceipt(inputs) }; })
-      .catch((e) => { job.status = 'failed'; job.error = e instanceof TooLargeError || e instanceof ReadError ? e.message : 'The live read failed before the order could be checked. Nothing is shown rather than guessed.'; })
+      .then((inputs) => { job.status = 'done'; job.result = liveResult(inputs); })
+      .catch((e) => { job.status = 'failed'; job.error = liveFailure(e); })
       .finally(() => setTimeout(() => jobs.delete(id), 10 * 60_000).unref());
     return send(res, 202, { job: id });
   }
@@ -163,10 +171,10 @@ async function api(req, res, url) {
   return send(res, 404, { error: 'Not found' });
 }
 
-const server = createServer(async (req, res) => {
+export async function handleRequest(req, res, { inlineLiveReads = false } = {}) {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url, inlineLiveReads);
     const rel = normalize(url.pathname === '/' ? '/index.html' : url.pathname);
     const file = join(publicDir, rel);
     if (!file.startsWith(publicDir) || !existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
@@ -176,8 +184,9 @@ const server = createServer(async (req, res) => {
     console.error(e);
     return send(res, 500, { error: 'Something went wrong on the server.' });
   }
-});
+}
 
+const server = createServer(handleRequest);
 await loadSamples();
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   server.listen(PORT, () => console.log(`Recurring Order Receipt: http://localhost:${PORT}  (${samples.size} recorded orders)`));

@@ -1,11 +1,13 @@
 // CoinGecko key handling (mocked responses only, never the live Pro API), large orders, the share line and the refused fixture.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { coingeckoConfig, marksRange, clearCache } from '../src/adapters/coingecko.js';
 import { gatherInputs, TooLargeError, ReadError } from '../src/pipeline.js';
 import { buildReceipt, resultLine } from '../src/domain/receipt.js';
 import { makeInputs } from './fixture.js';
+import dispatch from '../api/dispatch.js';
 
 process.env.COINGECKO_INTERVAL_MS = '0';
 process.env.COINGECKO_RETRIES = '0';
@@ -14,6 +16,24 @@ const realFetch = globalThis.fetch;
 const sample = (key) => JSON.parse(readFileSync(new URL(`../data/sample/${key}.json`, import.meta.url), 'utf8'));
 const DEFAULT = 'iuazGA1UjAQoLd6yrNPBfgy6AN1QeDJsjBy4TLcccbU';
 const OLD = 'EWmgTZoNddKus2fvGCkNfqoko5mSCbNQ54emZ8f3noDm';
+
+test('hosted entry handles live-read refusals within the initiating request', async () => {
+  const { order } = sample(DEFAULT);
+  globalThis.fetch = async (url) => {
+    const q = new URL(url).searchParams;
+    assert.equal(q.get('user'), order.userPubkey);
+    const time = q.get('orderStatus') === 'history'
+      ? [{ ...order, trades: Array(1001).fill({ action: 'Fill' }) }] : [];
+    return Response.json({ time });
+  };
+  const server = createServer(dispatch);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const response = await realFetch(`http://127.0.0.1:${server.address().port}/api/dispatch?__pathname=api/receipt&wallet=${order.userPubkey}&order=${order.orderKey}`, { method: 'POST' });
+    assert.equal(response.status, 422);
+    assert.match((await response.json()).error, /1001 fills/);
+  } finally { server.close(); globalThis.fetch = realFetch; }
+});
 
 function withEnv(vars, fn) {
   const before = {};

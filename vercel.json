@@ -1,0 +1,17 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p .vercel-static && cp public/og.png .vercel-static/",
+  "outputDirectory": ".vercel-static",
+  "functions": {
+    "api/dispatch.js": {
+      "includeFiles": "{public/**,data/sample/**}",
+      "maxDuration": 300
+    }
+  },
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/api/dispatch?__pathname=$1"
+    }
+  ]
+}

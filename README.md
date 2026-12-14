@@ -46,7 +46,9 @@ So the product does not claim a retry tax. It leads with fill quality and cadenc
 
 Jupiter's `getRecurringOrders` was called with `includeFailedTx=true` but returned only fills for the orders checked. Failed attempts are therefore read from the order account's own signature history on Solana.
 
-## How CoinGecko is used
+## How CoinGecko API is used
+
+[Data by CoinGecko API](https://www.coingecko.com/en/api).
 
 CoinGecko is the price reference for every comparison. Without it there is no fill quality figure and no cadence table.
 
@@ -65,7 +67,7 @@ How a mark is made:
 
 Attribution "Price data by CoinGecko" is in the page footer and in the method section of every receipt.
 
-## How Solana and Jupiter are used
+## Solana integration
 
 | Source | Call | Used for |
 |---|---|---|
