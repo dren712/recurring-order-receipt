@@ -148,6 +148,8 @@ async function openOrder(btn, focus) {
   document.querySelectorAll('.orders button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
   const box = $('#receipt');
   const { kind, wallet, order } = btn.dataset;
+  const network = $('#receipt-network');
+  network.textContent = kind === 'fixture' ? 'Test fixture' : kind === 'live' ? 'Solana mainnet read' : 'Recorded mainnet data';
   try {
     let payload;
     if (kind === 'fixture') {
@@ -174,6 +176,7 @@ async function openOrder(btn, focus) {
       }
     }
     if (token !== current) return;
+    network.textContent = payload.dataState === 'fixture' ? 'Test fixture' : payload.dataState === 'live' ? 'Solana mainnet read' : 'Recorded mainnet data';
     box.innerHTML = render(payload.receipt, payload.dataState, payload.fixtureNote);
     if (payload.dataState !== 'fixture' && payload.receipt.state !== 'refused') mountAttestationBadge(box, payload.receipt);
   } catch (e) {
