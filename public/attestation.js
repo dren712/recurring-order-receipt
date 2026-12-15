@@ -73,9 +73,13 @@ export async function mountAttestationBadge(container, receipt) {
   const { orderKey, wallet } = receipt.summary;
   const doc = container.ownerDocument;
   const section = doc.createElement('section');
-  section.className = 'paper';
+  section.className = 'paper receipt-attestation';
   const title = doc.createElement('h2');
-  title.textContent = 'On-chain attestation (Devnet)';
+  title.textContent = 'On-chain attestation';
+  const network = doc.createElement('span');
+  network.className = 'attestation-network';
+  network.textContent = 'Devnet';
+  title.append(' ', network);
   const note = doc.createElement('p');
   note.className = 'muted';
   note.textContent = 'The Jupiter + CoinGecko audit is off-chain. Devnet stores a signed receipt hash and summary; it does not verify the audit or Jupiter order ownership.';
