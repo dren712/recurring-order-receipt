@@ -78,6 +78,36 @@ Attribution "Price data by CoinGecko" is in the page footer and in the method se
 
 Jupiter documents the Recurring V1 API as no longer actively maintained. It still serves completed order history, which is what this app reads.
 
+### Receipt attestation and mainnet fork
+
+The Jupiter + CoinGecko audit is computed off-chain. The Anchor program stores the signer, SHA-256 receipt hash, summary, and timestamps on-chain. Each `(order, attestor)` has its own immutable account. The program does not verify Jupiter order ownership, the audit calculation or its price source. The read-only app checks Devnet for the order wallet's attestation; it does not ask you to connect a wallet or sign anything.
+
+**Devnet:** [Program `3C89nsHDZRJoWEdBsfpCydkCsdb5sFxbWtmX5wFfYezU`](https://solscan.io/account/3C89nsHDZRJoWEdBsfpCydkCsdb5sFxbWtmX5wFfYezU?cluster=devnet) · [Confirmed demo transaction](https://solscan.io/tx/59SUdZ9xVted2sM4tBf5iRr8dgo2t1MFUG9GoNAnWEFpUKWAagRL7p8ppHrpf774rPXPfUH8EP5EPdC3efzEPbZS?cluster=devnet) · [Attestation PDA](https://solscan.io/account/EXLvATQEUiCD9r53hgT8RL16wsBaupbhqMkWy1AfpU9U?cluster=devnet). The demo deployer signed this attestation at slot 533470396, so it is not displayed as an attestation by the order wallet in the [live app](https://recurring-order-receipt-long-tail.vercel.app/).
+
+**Mainnet fork (local only):** Solana Test Validator cloned these accounts from mainnet:
+
+| Account | Address |
+|---|---|
+| Order wallet | `8koTCp2DEgt2jmjevdAnpy436Rt7RF72mqNh4m1LfbMF` |
+| USDC input mint | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGkZwyTDt1v` |
+| Wrapped SOL output mint | `So11111111111111111111111111111111111111112` |
+| Jupiter DCA program | `DCA265Vj8a9CEuX1eb1LWRnDT7uK6q1xMipnNyatn23M` |
+| Jupiter DCA program data | `CzZ4TUscQKuLkyn6RKdoQF27aUPuztEeYoNpLRXSypMM` |
+
+The completed order account, `711G1cR1HmvjTzFidvox8qL1PKGbm8vPYYDRWK4ufrNb`, was closed on mainnet. The demo uses the bundled mainnet fill history; the demo deployer signed, not the original order wallet. The local transaction is not published on Solscan or mainnet.
+
+| Fork result | Value |
+|---|---|
+| Transaction, slot | `5SoCGTfaGQHCxg2yZ7VBL9A7AkAGYRW7V16rsX6FwdjA8Khs631py4QUF8BkiDxyH2124sDYyP5TLGJaw5z5Ypb5`, 154 |
+| Attestation PDA, bump | `EXLvATQEUiCD9r53hgT8RL16wsBaupbhqMkWy1AfpU9U`, 255 |
+| Attestor | `5Hrw9FFZeztoun1GQy9A1z5YZJ4ATr4ADt591XyR2wyu` |
+| Receipt SHA-256 | `dd94145e9a15d137b065114b1a7cffb1426bbae37eef507d658dee908840ab16` |
+| Fills; raw input / output | 2; 500000000 / 5388488689 |
+| Lump-sum delta; CoinGecko data timestamp | −280 bps; 2026-03-26 02:00:00 UTC |
+| Attested at | 2026-12-15 20:52:13 UTC |
+
+Build the local-test binary with Solana 2.1.21's `cargo-build-sbf --manifest-path programs/receipt-attestation/Cargo.toml`, then run `cargo test` for the LiteSVM suite. Devnet requires SBPF v3 for new deployments: use cargo-build-sbf 4.6.0 with `--arch v3 --optimize-size --manifest-path programs/receipt-attestation/Cargo.toml --sbf-out-dir target/devnet` to build the separate deploy binary. After deploying to a local validator or Devnet, use `node scripts/attest-receipt.mjs --help` for the demo sender (Node and Solana CLI, no npm dependencies). It hashes the JSON receipt recomputed from the selected bundled order and records the last timestamp covered by both bundled CoinGecko series.
+
 ## Reconciliation and refusals
 
 A receipt is produced only if all of these hold. Otherwise the app says which check failed and shows no totals, prices or comparisons.

@@ -1,0 +1,12 @@
+[programs.devnet]
+receipt_attestation = "3C89nsHDZRJoWEdBsfpCydkCsdb5sFxbWtmX5wFfYezU"
+
+[programs.localnet]
+receipt_attestation = "3C89nsHDZRJoWEdBsfpCydkCsdb5sFxbWtmX5wFfYezU"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.private/recurring-order-receipt/deployer-keypair.json"
+
+[scripts]
+test = "cargo test"

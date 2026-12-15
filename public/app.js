@@ -1,5 +1,7 @@
 // Renders receipts computed by the server. No arithmetic that changes a result happens here; only formatting.
 
+import { mountAttestationBadge } from './attestation.js';
+
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '');
@@ -173,6 +175,7 @@ async function openOrder(btn, focus) {
     }
     if (token !== current) return;
     box.innerHTML = render(payload.receipt, payload.dataState, payload.fixtureNote);
+    if (payload.dataState !== 'fixture' && payload.receipt.state !== 'refused') mountAttestationBadge(box, payload.receipt);
   } catch (e) {
     if (token !== current) return;
     box.innerHTML = `<div class="paper"><h2 id="receipt-h">No receipt ${chip('refused', 'Not read')}</h2><div class="refusal"><p>${esc(e.message)}</p></div><button class="btn ghost retry-order" type="button" data-retry-order>Try again</button></div>`;
