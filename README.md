@@ -1,6 +1,8 @@
 # Recurring Order Receipt
 
-Before you renew a Jupiter Recurring (DCA) order, read the receipt for the last one.
+Before you renew a Jupiter Recurring order, see what the last one actually delivered. This is for people who buy on a schedule and want to decide whether to keep that schedule or change it.
+
+[Open the live receipt](https://recurring-order-receipt-long-tail.vercel.app)
 
 Pick a completed recurring order and the app shows, for that order only:
 
@@ -25,7 +27,11 @@ npm start    # http://localhost:4173
 
 The page opens on a recorded mainnet order, so it works with no wallet, no key and no network. Paste any public wallet address to read its completed orders live.
 
-Optional settings are in `.env.example`; copy it to `.env` to use them. No key is ever sent to the browser.
+Optional settings are in [`.env.example`](.env.example). Copy it to `.env` for local configuration. Keep provider keys on the server; only enter a public wallet address in the browser.
+
+## How it works
+
+The browser shows a recorded order first. For a live lookup, the server fetches the wallet's completed orders from Jupiter, checks the fill transactions on Solana, then uses historical CoinGecko prices to compare the same budget on other schedules. The receipt separates what actually happened from what the alternatives would have cost. The devnet attestation is an optional signed record of a receipt, not an input to the calculation.
 
 ## Screenshots
 
@@ -65,7 +71,7 @@ How a mark is made:
 - A mark is never extrapolated. If a fill falls outside the series, or in a gap wider than 2.5 times the resolution, the comparison is withheld.
 - The public API (`api.coingecko.com`) serves the past 365 days. Older orders show their fills and fees but no price comparison, and say why. Set `COINGECKO_API_KEY` to use a key; it stays on the server. When a key is set, `COINGECKO_API_PLAN=pro` is the default (`pro-api.coingecko.com` with `x-cg-pro-api-key`); set `COINGECKO_API_PLAN=demo` for a Demo key (`api.coingecko.com` with `x-cg-demo-api-key`, still limited to 365 days). With a key configured, even recorded orders older than 365 days have their marks fetched live on the server.
 
-Attribution "Price data by CoinGecko" is in the page footer and in the method section of every receipt.
+The receipt shows the historical CoinGecko prices in its fill comparisons and uses the same price series for the alternative schedules.
 
 ## Solana integration
 
@@ -176,7 +182,9 @@ Eight completed orders from two public wallets, recorded from mainnet on 12 Dec 
 | solanawaste.com | SOL spent on failed transactions | Shows that for recurring orders this cost falls on the keeper, per transaction |
 | DCA backtesters | Hypothetical daily, weekly or lump-sum strategies | Starts from an order that really ran and the fills it really got |
 
-## Limits
+## Security and limits
+
+- You do not connect a wallet, approve a transaction, or enter a private key. The live lookup sends the public address you provide to the server. Keep any provider keys in the server environment.
 
 - Time-based recurring orders only (`recurringType=time`).
 - The cadence table is a simulation at hourly marks. It ignores price impact during the order; the size effect column uses today's liquidity.
