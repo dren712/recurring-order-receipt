@@ -220,17 +220,19 @@ test('server: refused fixture, share meta and og image', async () => {
     const html = await (await fetch(`${base}/`)).text();
     assert.ok(!html.includes('<!--share-meta-->'));
     assert.ok(html.includes(`<meta property="og:description" content="${real.receipt.resultLine}">`));
-    assert.ok(html.includes(`<meta property="og:image" content="${base}/og.png">`));
+    assert.ok(html.includes(`<meta property="og:image" content="${base}/brand/og.png">`));
     const proxied = await (await fetch(base, { headers: { 'x-forwarded-proto': 'https' } })).text();
-    assert.ok(proxied.includes(`<meta property="og:image" content="${base.replace('http:', 'https:')}/og.png">`));
-    assert.ok(html.includes('href="/mark.svg"'));
+    assert.ok(proxied.includes(`<meta property="og:image" content="${base.replace('http:', 'https:')}/brand/og.png">`));
+    assert.ok(html.includes('href="/brand/mark.svg"'));
     assert.ok(html.includes('id="more-samples" hidden'));
     const icon = await fetch(`${base}/mark.svg`);
     assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
+    assert.equal((await fetch(`${base}/brand/mark.svg`)).headers.get('content-type'), 'image/svg+xml');
+    assert.equal((await fetch(`${base}/brand/display.woff2`)).headers.get('content-type'), 'font/woff2');
     assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
     assert.ok(!/COINGECKO_API_KEY|x-cg-/.test(html + readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')), 'no key handling in the client');
 
-    const og = await fetch(`${base}/og.png`);
+    const og = await fetch(`${base}/brand/og.png`);
     assert.equal(og.headers.get('content-type'), 'image/png');
     const png = Buffer.from(await og.arrayBuffer());
     assert.equal(png.readUInt32BE(16), 1200);

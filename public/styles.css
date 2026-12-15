@@ -151,3 +151,9 @@ tbody td:first-child { white-space: nowrap; } .paper:nth-of-type(2) tbody td:fir
 .btn.ghost { background: transparent; color: var(--accent); }
 .btn.ghost:hover { background: var(--tint); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+@font-face{font-family:BrandDisplay;src:url('/brand/display.woff2') format('woff2');font-weight:400 700;font-display:swap}
+h1,.brand,.app-bar nav>a{font-family:BrandDisplay,Inter,system-ui,sans-serif}
+h1{line-height:1.02;text-wrap:balance}
+.brand img{flex:none;border-radius:8px}
+.hero-card{box-shadow:inset 0 2px #101f3b}

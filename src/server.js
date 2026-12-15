@@ -78,9 +78,9 @@ function shareMeta(req) {
   const desc = line ?? 'A receipt for a completed Jupiter Recurring order: real fills checked on Solana, priced against CoinGecko marks.';
   return [
     ['property', 'og:type', 'website'], ['property', 'og:title', title], ['property', 'og:description', desc], ['property', 'og:url', origin + '/'],
-    ['property', 'og:image', origin + '/og.png'], ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'],
+    ['property', 'og:image', origin + '/brand/og.png'], ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'],
     ['property', 'og:image:alt', `${title}. ${desc}`],
-    ['name', 'twitter:card', 'summary_large_image'], ['name', 'twitter:title', title], ['name', 'twitter:description', desc], ['name', 'twitter:image', origin + '/og.png'],
+    ['name', 'twitter:card', 'summary_large_image'], ['name', 'twitter:title', title], ['name', 'twitter:description', desc], ['name', 'twitter:image', origin + '/brand/og.png'],
   ].map(([k, n, v]) => `<meta ${k}="${n}" content="${attr(v)}">`).join('\n');
 }
 
